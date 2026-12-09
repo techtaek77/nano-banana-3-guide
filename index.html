@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나노바나나3는 왜 컵 색만 바꿔도 배경이 안 무너질까 — 레이어 합성·밀도 비전 원리와 현실 한계</title>
+  <meta name="description" content="2026년 12월 8일 공개된 구글 나노바나나3(gemini-nano-banana-3)의 디지털 합성 엔진, 레이어 분해, Vision Banana 밀도 비전 원리를 벨로키 삽화와 인터랙티브 실험실로 쉽게 풀어냅니다." />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #FFFDF7;
+      --card: #FFFFFF;
+      --ink: #1E2430;
+      --muted: #5A6475;
+      --border: #E6DFD1;
+      --accent: #E85D4A;
+      --accent-soft: #FFF0ED;
+      --teal: #0F9D9A;
+      --teal-soft: #E9FBF9;
+      --amber: #D9822B;
+      --amber-soft: #FFF6E8;
+      --green: #169C63;
+      --green-soft: #EAF9F2;
+      --blue: #2F6FED;
+      --blue-soft: #EEF4FF;
+      --purple: #6D4AFF;
+      --purple-soft: #F3F0FF;
+      --shadow: 0 10px 30px rgba(30, 36, 48, 0.06);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.76;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 940px; margin: 0 auto; padding: 36px 20px 96px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 13px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      border: 1.5px solid var(--border); background: var(--card);
+    }
+    .badge.veloki { background: var(--amber-soft); border-color: #F5D5A7; color: #9A5512; }
+    .badge.teal { background: var(--teal-soft); border-color: #AEEBE6; color: #0B6E6C; }
+    .badge.purple { background: var(--purple-soft); border-color: #D5C8FF; color: #5432D3; }
+    h1 { font-size: clamp(26px, 4.2vw, 39px); line-height: 1.26; margin: 0 0 14px; letter-spacing: -0.025em; }
+    .subtitle { font-size: 17px; color: var(--muted); margin: 0 0 24px; }
+    .card {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 28px; margin-bottom: 26px; box-shadow: var(--shadow);
+    }
+    .step-tag {
+      display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
+      padding: 4px 10px; border-radius: 999px; background: var(--teal-soft); color: #0B6E6C; margin-bottom: 10px;
+    }
+    .step-tag.accent { background: var(--accent-soft); color: #C0392B; }
+    .step-tag.amber { background: var(--amber-soft); color: #9A5512; }
+    .step-tag.purple { background: var(--purple-soft); color: #5432D3; }
+    .step-tag.blue { background: var(--blue-soft); color: #1E4FD6; }
+    .step-tag.green { background: var(--green-soft); color: #0D7A4B; }
+    h2 { font-size: clamp(21px, 3vw, 27px); line-height: 1.32; margin: 0 0 14px; letter-spacing: -0.02em; }
+    h3 { font-size: 18px; margin: 20px 0 8px; }
+    p { margin: 0 0 14px; }
+    p:last-child { margin-bottom: 0; }
+
+    .tldr {
+      background: linear-gradient(135deg, #E9FBF9 0%, #FFFDF7 100%);
+      border: 1.5px solid #AEEBE6; border-radius: 18px; padding: 20px 22px; margin: 0 0 24px;
+    }
+    .tldr-label { font-size: 12px; font-weight: 800; color: #0B6E6C; letter-spacing: 0.05em; margin-bottom: 6px; }
+
+    .scene-figure {
+      margin: 18px 0 20px; border-radius: 18px; overflow: hidden;
+      border: 1.5px solid var(--border); background: #FAF7F0;
+    }
+    .scene-figure img { display: block; width: 100%; height: auto; }
+    .scene-figure figcaption {
+      font-size: 14px; color: var(--muted); padding: 11px 16px; border-top: 1px solid var(--border);
+    }
+
+    .callout {
+      background: #FAF7F0; border-left: 4px solid var(--amber);
+      border-radius: 0 14px 14px 0; padding: 14px 18px; margin: 16px 0; font-size: 15px;
+    }
+    .callout.teal { background: var(--teal-soft); border-left-color: var(--teal); }
+    .callout.accent { background: var(--accent-soft); border-left-color: var(--accent); }
+
+    .table-wrap { overflow-x: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 540px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background: #FAF7F0; font-weight: 800; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* Interactive Lab 1: Layer Compositing Simulator */
+    .lab-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 22px; align-items: start; }
+    .stage-box {
+      background: #FBF9F4; border: 1.5px solid var(--border); border-radius: 18px; padding: 16px;
+    }
+    .stage-viewport {
+      position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden;
+      border: 1.5px solid #D9D0C0;
+      background-image:
+        linear-gradient(45deg, #E8E4DC 25%, transparent 25%),
+        linear-gradient(-45deg, #E8E4DC 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #E8E4DC 75%),
+        linear-gradient(-45deg, transparent 75%, #E8E4DC 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-color: #F7F5F0;
+      perspective: 900px;
+    }
+    .layer-stack {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(.2,.8,.2,1);
+    }
+    .stage-viewport.exploded .layer-stack {
+      transform: rotateX(48deg) rotateZ(-22deg) scale(0.76) translateY(-10px);
+    }
+    .sim-layer {
+      position: absolute; inset: 0; border-radius: 12px;
+      transition: transform 0.45s cubic-bezier(.2,.8,.2,1), opacity 0.25s ease, filter 0.3s ease;
+    }
+    .stage-viewport.exploded .sim-layer {
+      box-shadow: 0 10px 24px rgba(30, 36, 48, 0.16);
+      border: 2px solid rgba(15, 157, 154, 0.45);
+    }
+    .stage-viewport.exploded .sim-layer[data-z="0"] { transform: translateZ(-55px); }
+    .stage-viewport.exploded .sim-layer[data-z="1"] { transform: translateZ(0px); }
+    .stage-viewport.exploded .sim-layer[data-z="2"] { transform: translateZ(55px); }
+    .stage-viewport.exploded .sim-layer[data-z="3"] { transform: translateZ(105px); }
+    .sim-layer.hidden { opacity: 0; pointer-events: none; }
+
+    .layer-badge {
+      position: absolute; top: 8px; left: 8px; font-size: 11px; font-weight: 800;
+      padding: 2px 8px; border-radius: 999px; background: rgba(30,36,48,0.78); color: #fff;
+      opacity: 0; transition: opacity 0.25s ease;
+    }
+    .stage-viewport.exploded .layer-badge { opacity: 1; }
+
+    .control-label { font-size: 13px; font-weight: 800; color: var(--muted); margin: 12px 0 6px; }
+    .control-label:first-child { margin-top: 0; }
+    .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+    .seg button {
+      font: inherit; font-size: 14px; font-weight: 700; padding: 9px 12px;
+      border-radius: 12px; border: 1.5px solid var(--border); background: #fff; color: var(--ink);
+      cursor: pointer; min-height: 44px; flex: 1 1 auto; transition: all 0.15s ease;
+    }
+    .seg button:hover { border-color: #B8C4D4; }
+    .seg button[aria-pressed="true"] { background: #0B6E6C; border-color: #0B6E6C; color: #fff; }
+    .seg button.warn-btn[aria-pressed="true"] { background: #C0392B; border-color: #C0392B; color: #fff; }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+    .toggle-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .toggle-item {
+      display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700;
+      padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; cursor: pointer;
+    }
+    .toggle-item input { width: 18px; height: 18px; accent-color: #0B6E6C; }
+    .toggle-item.disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .verdict {
+      margin-top: 14px; border-radius: 14px; padding: 13px 15px; font-weight: 800; font-size: 14.5px;
+      border: 1.5px solid var(--border);
+    }
+    .verdict.ok { background: var(--teal-soft); color: #0B6E6C; border-color: #AEEBE6; }
+    .verdict.fail { background: var(--accent-soft); color: #B91C1C; border-color: #FECACA; }
+    .verdict.warn { background: var(--amber-soft); color: #9A5512; border-color: #F5D5A7; }
+    .verdict small { display: block; font-weight: 500; color: var(--ink); font-size: 13.5px; margin-top: 5px; line-height: 1.55; }
+
+    /* Interactive Lab 2: Pricing & Decision */
+    .calc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+    .calc-box { background: #FAF7F0; border: 1.5px solid var(--border); border-radius: 18px; padding: 18px; }
+    .range-row { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
+    .range-row input[type=range] { flex: 1; accent-color: #0B6E6C; min-height: 32px; }
+    .range-val { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 72px; text-align: right; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .stats div { background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px; }
+    .stats span { display: block; font-size: 12px; color: var(--muted); font-weight: 700; }
+    .stats b { font-size: 17px; font-variant-numeric: tabular-nums; display: block; margin-top: 2px; }
+
+    .checklist label {
+      display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;
+      border: 1.5px solid var(--border); border-radius: 14px; margin-bottom: 8px; cursor: pointer; background: #fff;
+      font-size: 14.5px;
+    }
+    .checklist input { width: 20px; height: 20px; margin-top: 2px; accent-color: #0B6E6C; flex-shrink: 0; }
+
+    .faq-item { border-top: 1px solid var(--border); padding: 14px 0; }
+    .faq-item:first-of-type { border-top: none; padding-top: 4px; }
+    .faq-q { font-weight: 800; font-size: 16px; margin-bottom: 6px; color: var(--ink); }
+    .sources li { margin-bottom: 6px; font-size: 13.5px; color: var(--muted); }
+    a { color: var(--blue); }
+    code { background: #F4F1EA; padding: 2px 6px; border-radius: 6px; font-size: 0.9em; }
+    footer { font-size: 13px; color: var(--muted); margin-top: 24px; text-align: center; }
+
+    @media (max-width: 760px) {
+      .lab-grid, .calc-grid { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+      .wrap { padding: 24px 14px 72px; }
+      .toggle-list { grid-template-columns: 1fr; }
+      h1 { font-size: 25px; }
+    }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <div class="badge-row">
+    <span class="badge teal">TECHTAEK 기술 원리</span>
+    <span class="badge veloki">A 벨로키 실험실</span>
+    <span class="badge purple">Nano Banana 3 · 2026-12-09</span>
+  </div>
+
+  <h1>나노바나나3는 왜 컵 색만 바꿔도 배경이 안 무너질까?<br>레이어 합성·밀도 비전 원리와 현실 한계</h1>
+  <p class="subtitle">2026년 12월 8일 공개된 구글 <code>gemini-nano-banana-3</code>. 기존 디퓨전처럼 한 장에 덮어쓰지 않고 겹겹이 조립하는 구조를 벨로키 4장면과 인터랙티브 실험실로 확인해 보세요.</p>
+
+  <section class="tldr">
+    <div class="tldr-label">30초 핵심 요약 (2026-12-09 기준)</div>
+    <p>2026년 12월 8일 구글 딥마인드가 공개한 <strong>나노바나나3(Nano Banana 3, API 모델명 <code>gemini-nano-banana-3</code>)</strong>는 픽셀 전체를 한 번에 다시 뽑는 단일 평면 디퓨전 대신, 배경·사물·살아있는 텍스트·투명 알파를 분리해 다루는 <strong>디지털 합성 엔진(Digital Compositing)</strong>과 <strong>밀도 비전(Vision Banana)</strong>을 하나의 멀티모달 백본에 통합한 모델입니다.</p>
+    <p>그래서 컵 색깔이나 간판 글자 하나만 고쳐도 나머지 배경과 빛 방향이 그대로 유지되며, 누끼 없는 투명 PNG와 편집 가능한 Layered SVG까지 출력합니다. 다만 API 무료 티어가 없고(1K $0.0336 ~ 8K $0.3402), 1K에서 8K로 바로 올리면 <code>400</code> 에러가 나며, 고추론(<code>thinking_level: high</code>) 호출은 몇 분씩 걸릴 수 있어 무작정 쓰기 전에 파이프라인 설계가 필요합니다.</p>
+  </section>
+
+  <!-- Section 1: Problem -->
+  <section class="card">
+    <span class="step-tag accent">STEP 1 · 왜 기존 AI는 한 곳만 못 고쳤을까</span>
+    <h2>젖은 유화 캔버스 한 장 vs 투명 아크릴판 4겹</h2>
+    <p>커뮤니티에는 어제(2026년 12월 8일) 나노바나나3가 나오자마자 "이제 포토샵 끝났다", "프롬프트 한 줄이면 실무 디자인 끝"이라는 반응이 쏟아졌습니다. 놀라운 결과물이 나오는 건 맞지만, 단순히 화질만 좋아진 게 아니라 <strong>그림을 머릿속에서 조립하는 방식 자체</strong>가 바뀌었습니다.</p>
+    <p>기존 이미지 생성 AI(단일 패스 래스터 디퓨전)는 젖은 유화 물감이 마르기 전에 캔버스 한 장에 배경, 컵, 글자를 한꺼번에 비벼 그리는 구조입니다. 모든 요소가 하나의 평면 픽셀 덩어리로 붙어 있기 때문에 "커피잔 색만 빨간색으로 바꿔줘"라고 요청해도 모델은 캔버스 전체의 노이즈를 다시 걷어내며 그림을 새로 그려야 합니다. 그 과정에서 멀쩡하던 카페 창문이 휘거나, 뒤쪽 간판 글자가 외계어로 녹아내리는 <strong>구성 이탈(Composition Drift)</strong>이 반복됩니다.</p>
+
+    <figure class="scene-figure">
+      <img src="./images/cut1-wet-canvas-chaos.jpg" alt="이젤 앞에서 컵 색만 바꿨다가 카페 그림 전체가 젖은 물감처럼 녹아내린 것을 멍하니 보는 A 벨로키" />
+      <figcaption>장면 1. 기존 평면 디퓨전은 배경·사물·글자가 한 장에 붙어 있어, 컵 색 하나를 고치려다 캔버스 전체가 뒤틀리기 쉽습니다. (Antigravity 내장 이미지 생성기로 A 벨로키 기준 시트 입력 생성)</figcaption>
+    </figure>
+
+    <p>실무에서 제일 답답한 순간도 바로 여기입니다. 쇼핑몰 상세페이지 배너에서 할인 숫자 하나만 `20%`에서 `30%`로 고치고 싶은데, 다시 생성(Re-roll)을 누르는 순간 모델 얼굴과 조명까지 전부 바뀌어 버립니다. 결과물이 예뻐 보여도 업무용 부품으로 못 쓰고 결국 디자이너가 포토샵에서 처음부터 다시 작업해야 했던 진짜 이유입니다.</p>
+  </section>
+
+  <!-- Interactive Lab 1 -->
+  <section class="card" id="lab-compositing">
+    <span class="step-tag">INTERACTIVE LAB 1 · 직접 눌러보는 원리 비교</span>
+    <h2>평면 디퓨전 vs 나노바나나3 레이어 합성 실험실</h2>
+    <p>아래에서 <strong>엔진 모드</strong>를 바꿔가며 컵 색깔, 간판 문구, 투명 배경 추출을 눌러 보세요. 나노바나나3 모드에서는 <strong>3D 레이어 분해 보기</strong>와 개별 레이어 끄기·켜기도 직접 조작할 수 있습니다.</p>
+
+    <div class="lab-grid">
+      <div class="stage-box">
+        <div class="stage-viewport" id="stageViewport">
+          <div class="layer-stack" id="layerStack">
+            <!-- Layer 0: Background -->
+            <div class="sim-layer" data-z="0" id="layerBg">
+              <span class="layer-badge">Layer 0 · 배경 (자동 인페인팅)</span>
+              <svg viewBox="0 0 400 300" width="100%" height="100%" aria-label="카페 배경 레이어">
+                <rect width="400" height="300" fill="#F8EBD7" />
+                <rect x="28" y="34" width="110" height="115" rx="8" fill="#DDF1F6" stroke="#7A6A58" stroke-width="4" id="bgWindow" />
+                <line x1="83" y1="34" x2="83" y2="149" stroke="#7A6A58" stroke-width="3" />
+                <line x1="28" y1="92" x2="138" y2="92" stroke="#7A6A58" stroke-width="3" />
+                <rect x="0" y="195" width="400" height="105" fill="#E2C7A2" />
+                <ellipse cx="200" cy="230" rx="115" ry="34" fill="#C99E70" stroke="#7A5B3E" stroke-width="4" id="bgTable" />
+                <circle cx="325" cy="95" r="24" fill="#FDE6A6" stroke="#C7922E" stroke-width="3" />
+              </svg>
+            </div>
+            <!-- Layer 1: Foreground Object (Cup) -->
+            <div class="sim-layer" data-z="1" id="layerCup">
+              <span class="layer-badge">Layer 1 · 사물 (독립 객체)</span>
+              <svg viewBox="0 0 400 300" width="100%" height="100%" aria-label="커피잔 객체 레이어">
+                <ellipse cx="200" cy="226" rx="52" ry="14" fill="rgba(30,36,48,0.14)" />
+                <ellipse cx="200" cy="222" rx="46" ry="12" fill="#FFFFFF" stroke="#2D3440" stroke-width="3.5" />
+                <path id="cupBody" d="M166 164 L234 164 L228 214 Q226 222 200 222 Q174 222 172 214 Z" fill="#0F9D9A" stroke="#2D3440" stroke-width="3.5" />
+                <path id="cupHandle" d="M233 174 Q256 174 256 192 Q256 208 231 208" fill="none" stroke="#2D3440" stroke-width="5" stroke-linecap="round" />
+                <ellipse cx="200" cy="164" rx="34" ry="8" fill="#5A3921" stroke="#2D3440" stroke-width="3" />
+              </svg>
+            </div>
+            <!-- Layer 2: Live Editable Text -->
+            <div class="sim-layer" data-z="2" id="layerText">
+              <span class="layer-badge">Layer 2 · 살아있는 SVG 텍스트</span>
+              <svg viewBox="0 0 400 300" width="100%" height="100%" aria-label="간판 텍스트 레이어">
+                <rect x="172" y="42" width="122" height="46" rx="8" fill="#23303E" stroke="#0F9D9A" stroke-width="2.5" stroke-dasharray="5 3" id="signBox" />
+                <text x="233" y="72" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800" font-family="system-ui, sans-serif" id="signText">CAFE</text>
+              </svg>
+            </div>
+            <!-- Layer 3: Alpha / Guide Overlay -->
+            <div class="sim-layer" data-z="3" id="layerGuide">
+              <span class="layer-badge">Layer 3 · 객체 마스크 &amp; 깊이</span>
+              <svg viewBox="0 0 400 300" width="100%" height="100%" aria-label="객체 바운딩 박스 오버레이">
+                <rect x="150" y="150" width="114" height="86" rx="10" fill="none" stroke="#0F9D9A" stroke-width="2.5" stroke-dasharray="6 4" />
+                <text x="154" y="144" fill="#0B6E6C" font-size="11" font-weight="800">object: coffee_cup (depth 0.82)</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="control-label">1. 이미지 엔진 선택</div>
+        <div class="seg" role="group" aria-label="엔진 선택">
+          <button id="btnFlat" class="warn-btn" aria-pressed="false">기존 평면 디퓨전</button>
+          <button id="btnNb3" aria-pressed="true">나노바나나3 합성 엔진</button>
+        </div>
+
+        <div class="control-label">2. 부분 수정 명령 실행</div>
+        <div class="seg" role="group" aria-label="부분 수정 명령">
+          <button id="btnCupColor" aria-pressed="false">컵 색 → 코랄레드</button>
+          <button id="btnEditText" aria-pressed="false">문구 → TECH</button>
+          <button id="btnAlpha" aria-pressed="false">배경 투명(누끼)</button>
+        </div>
+
+        <div class="control-label">3. 나노바나나3 레이어 분해 제어</div>
+        <div class="seg" style="margin-bottom:8px;">
+          <button id="btnExplode" aria-pressed="false">3D 레이어 펼쳐서 보기</button>
+        </div>
+        <div class="toggle-list" id="layerToggles">
+          <label class="toggle-item"><input type="checkbox" id="chkBg" checked /> Layer 0 배경</label>
+          <label class="toggle-item"><input type="checkbox" id="chkCup" checked /> Layer 1 커피잔</label>
+          <label class="toggle-item"><input type="checkbox" id="chkText" checked /> Layer 2 텍스트</label>
+          <label class="toggle-item"><input type="checkbox" id="chkGuide" /> Layer 3 마스크</label>
+        </div>
+
+        <div class="verdict ok" id="labVerdict">
+          나노바나나3 모드: 레이어가 분리되어 있습니다.
+          <small>컵 색이나 간판 글자를 바꿔도 배경(Layer 0)과 객체 경계가 흔들리지 않습니다. 배경을 끄면 투명 체크무늬(RGBA 알파)가 바로 드러납니다.</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Digital Compositing -->
+  <section class="card">
+    <span class="step-tag">STEP 2 · 기술 원리 ① 디지털 합성 엔진</span>
+    <h2>통째로 다시 그리지 않고, 부품 단위로 분해해 조립한다</h2>
+    <p>나노바나나3의 핵심 아키텍처는 <strong>Gemini 3.6 Flash</strong>의 고효율 네이티브 멀티모달 추론 백본을 토대로 삼고, 공간 계획과 다단계 추론 역량에 <strong>Gemini 4 Hydrogen</strong> 계열 기술을 결합한 구조입니다. 입력 컨텍스트도 이미지 최대 1M 토큰, 텍스트 64K 토큰까지 열려 있어 브랜드 가이드북, 참조 캐릭터 시트, 여러 턴의 수정 이력을 한꺼번에 기억한 채 작업합니다.</p>
+    <p>애니메이션 《공각기동대》에 비유하면 이해가 빠릅니다. 기존 이미지 모델이 손가락 하나를 고치려고 사람 전체를 처음부터 다시 복제하는 방식이었다면, 나노바나나3는 문제 있는 의체 부품 하나만 떼어내 새 부품으로 갈아 끼우는 모듈형 교체에 가깝습니다. 기술 용어로 풀면 <strong>객체 단위 그라운딩(Object-level Grounding)</strong>과 <strong>레이어 분해(Layer Decomposition)</strong>입니다.</p>
+
+    <figure class="scene-figure">
+      <img src="./images/cut2-layer-explosion.jpg" alt="배경, 빨간 커피잔, 편집 가능한 CAFE 텍스트, 투명 알파 체크무늬 4개 레이어를 공중에 띄워 놓고 보는 A 벨로키" />
+      <figcaption>장면 2. 나노바나나3는 이미지를 배경·객체·살아있는 텍스트·투명 알파 채널로 분리해 다룹니다. 객체 뒤에 가려져 있던 배경도 자동으로 채워(Infilling) 넣습니다.</figcaption>
+    </figure>
+
+    <p>이 구조 덕분에 실무 워크플로를 직접 바꾸는 네 가지 기능이 한 번에 가능해졌습니다. 첫째, 평면 이미지를 배경·사물·그래픽·글자 등 3~6개의 독립 레이어로 쪼개고, 사물을 들어낸 빈자리 뒤쪽 배경까지 AI가 자연스럽게 채워 넣습니다(Background Infilling). 둘째, API로 <strong>레이어드 SVG(Layered SVG)</strong>를 요청하면 글자가 픽셀 그림이 아니라 실제 수정 가능한 텍스트 문자열(Live Editable Text)로 들어 있어, 오타 수정이나 다국어 번역을 모델을 다시 부르지 않고 코드나 피그마에서 바로 바꿀 수 있습니다.</p>
+    <p>셋째, 사후 누끼 작업 없이 처음부터 <strong>네이티브 투명 배경(RGBA Alpha Transparency)</strong> PNG를 뽑아냅니다. 앱 아이콘, 스티커, 2D 게임 스프라이트, 쇼핑몰 제품 컷을 만들 때 배경 제거 도구를 한 번 더 거칠 필요가 없습니다. 넷째, 브랜드 컬러를 정확한 <strong>HEX 코드</strong>로 지정하거나 <strong>Google Fonts</strong> 같은 특정 폰트를 지정하고, 스타일을 이름표로 저장해 여러 턴에 걸쳐 같은 톤을 유지할 수 있습니다.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>비교 항목</th>
+            <th>기존 단일 패스 디퓨전</th>
+            <th>나노바나나3 (<code>gemini-nano-banana-3</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>생성 방식</strong></td>
+            <td>평면 래스터 1장에 모든 요소를 융합</td>
+            <td>배경·객체·텍스트·알파를 분리하는 디지털 합성 엔진</td>
+          </tr>
+          <tr>
+            <td><strong>부분 수정</strong></td>
+            <td>전체 재추론 → 배경·얼굴·글자 동반 변형</td>
+            <td>터치·박스·마스크로 지정한 객체만 격리 수정</td>
+          </tr>
+          <tr>
+            <td><strong>텍스트 수정</strong></td>
+            <td>픽셀로 굳어져 오타 나면 이미지 재생성</td>
+            <td>Layered SVG에서 살아있는 텍스트 문자열로 직접 편집</td>
+          </tr>
+          <tr>
+            <td><strong>투명 배경</strong></td>
+            <td>흰 배경 생성 후 외부 누끼 모델 별도 호출</td>
+            <td>네이티브 RGBA 알파 채널 투명 PNG 직접 생성</td>
+          </tr>
+          <tr>
+            <td><strong>출처 검증</strong></td>
+            <td>도구별 상이</td>
+            <td>SynthID 비가시 워터마크 + C2PA 콘텐츠 자격증명 기본 내장</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 3: Vision Banana -->
+  <section class="card">
+    <span class="step-tag purple">STEP 3 · 기술 원리 ② Vision Banana 밀도 비전</span>
+    <h2>그림을 그리기 전에 "앞뒤 거리와 빛 방향"을 먼저 계산한다</h2>
+    <p>레이어를 떼어낼 수 있다고 해서 다 자연스러운 건 아닙니다. 포토샵 초보가 다른 사진에서 커피잔을 잘라다 붙이면 어색하게 붕 떠 보이는 이유가 무엇일까요? <strong>거리감(원근), 가려짐(Occlusion), 빛이 닿는 각도(표면 법선)</strong>가 안 맞기 때문입니다.</p>
+    <p>구글은 이 문제를 풀기 위해 <strong>Vision Banana</strong> 연구에서 나온 <strong>밀도 시각 인지(Dense Visual Perception)</strong>를 생성 백본 안에 직접 통합했습니다. 예전에는 이미지 생성 모델 옆에 세그멘테이션(물체 경계 따기) 모델, 깊이 추정(Depth Estimation) 모델, 3D 표면 법선(Surface Normal) 모델을 따로 붙여서 파이프라인을 덕지덕지 엮어야 했습니다. 나노바나나3는 별도의 전문 비전 디코더를 밖에 두지 않고, <strong>하나의 멀티모달 모델 안에서 픽셀 정렬된 깊이 맵·경계 마스크·표면 법선 맵을 직접 예측</strong>합니다.</p>
+
+    <figure class="scene-figure">
+      <img src="./images/cut3-vision-banana-xray.jpg" alt="얇은 안경을 쓴 A 벨로키가 보라색에서 주황색으로 이어지는 3D 깊이 맵과 민트색 객체 경계선이 표시된 모니터를 가리키는 모습" />
+      <figcaption>장면 3. Vision Banana 기반 밀도 비전 통합 덕분에 모델이 사물의 앞뒤 거리(Depth)와 표면 각도(Normal)를 파악한 채 빛과 그림자를 맞춰 조립합니다.</figcaption>
+    </figure>
+
+    <p>쉽게 말하면, 화가가 붓을 들기 전에 3D 투시 안경을 쓰고 "테이블은 1.2m 앞, 커피잔은 0.9m 앞, 빛은 왼쪽 창문에서 45도로 들어옴"이라는 공간 지도를 머릿속에 먼저 그려둔 상태입니다. 그래서 사용자가 자연어로 "컵 뒤쪽 배경만 흐리게 처리해 줘"라거나 "컵 앞을 가린 냅킨을 치워 줘"라고 말해도 별도 마스크 도구 없이 <strong>제로샷(Zero-shot)</strong>으로 앞뒤 경계를 정확히 짚어냅니다. 1K·2K 기본 생성을 넘어 4K·8K까지 확장해도 사물 윤곽이나 글자 획이 뭉개지지 않는 밑바탕이 바로 이 공간 이해력입니다.</p>
+  </section>
+
+  <!-- Section 4: Limitations & Counterpoints -->
+  <section class="card">
+    <span class="step-tag amber">STEP 4 · 반론과 현실 한계 (쓰기 전에 꼭 볼 함정 4가지)</span>
+    <h2>마법처럼 보이지만, 실무 API에 붙이면 바로 부딪히는 벽</h2>
+    <p>여기까지만 들으면 당장 모든 이미지 파이프라인을 나노바나나3로 갈아치워야 할 것 같습니다. 하지만 공식 문서와 초기 실측 보고, 그리고 오늘(2026년 12월 9일) 이 글의 삽화를 만들기 위해 API를 직접 호출해 본 결과를 놓고 보면, 도입 전에 반드시 계산해야 할 현실 제약이 네 가지 있습니다.</p>
+
+    <figure class="scene-figure">
+      <img src="./images/cut4-8k-invoice-shock.jpg" alt="모니터에 뜬 400 ERROR와 8K $0.34 모래시계 카드를 보며 땀 한 방울 흘리고 멍하게 굳어있는 A 벨로키" />
+      <figcaption>장면 4. 1K 원본을 바로 8K로 업샘플링하면 400 에러가 나고, 8K 장당 $0.3402 비용과 수 분 단위 대기 시간이 기다리고 있습니다.</figcaption>
+    </figure>
+
+    <div class="callout accent">
+      <strong>오늘(2026-12-09) 직접 확인한 API 접근 기록 (투명 공개):</strong><br>
+      이 글의 삽화 4장을 생성하기 위해 먼저 <code>models/gemini-nano-banana-3</code> API를 직접 호출해 보았습니다. Gemini Developer API 무료 티어 키는 즉시 <code>HTTP 429 (limit: 0 on Free Tier)</code>로 차단되었고, 결제 계정이 연결되지 않은 로컬 Vertex AI 프로젝트(<code>ankicoin</code>)도 <code>HTTP 403 (BILLING_DISABLED)</code>을 반환했습니다. 공식 정책대로 <strong>API 무료 티어가 전혀 없으며</strong> 유료 결제 프로젝트가 필수입니다. 이에 본문의 벨로키 4장은 Antigravity 내장 이미지 생성기(나노바나나3 통합 워크플로우)에 공식 A 벨로키 기준 시트를 입력해 생성하고 4장 모두 육안 검수를 마쳤습니다.
+    </div>
+
+    <p><strong>첫째, 가격과 무료 티어 부재입니다.</strong> 1K 해상도는 장당 <code>$0.0336</code>으로 이전 나노바나나 2.1과 같은 수준을 유지했지만, 2K는 <code>$0.0504</code>, 4K는 <code>$0.113</code>, 새로 열린 8K는 장당 <code>$0.3402</code>까지 뛰어오릅니다. 대량 작업이라면 최대 24시간 대기하는 Batch API로 50% 할인을 받아야 단가가 맞습니다. 일반 소비자가 무료로 체험하려면 API가 아니라 Gemini 앱(사용량 제한 있음)을 써야 합니다.</p>
+    <p><strong>둘째, 8K 업샘플링 제약과 긴 지연 시간입니다.</strong> 1K로 만든 이미지를 곧바로 8K로 업샘플링 요청하면 API가 <code>400 INVALID_ARGUMENT</code> 오류로 거절합니다. 개발자가 코드에서 <code>1K → 2K → 8K</code>처럼 다단계 체인을 직접 짜야 합니다. 게다가 복잡한 다단계 편집에서 <code>thinking_level: high</code>를 켜거나 4K/8K 레이어 분해를 돌리면 <strong>응답에 몇 분씩 걸릴 수 있어</strong> 구글 공식 문서도 클라이언트 타임아웃을 300초 이상으로 잡으라고 권고합니다.</p>
+    <p><strong>셋째, 레이어와 출력 형식의 세부 함정입니다.</strong> 레이어 분해 시 최하단 배경인 Layer 0는 마스크를 따로 확장(dilated mask)해 블렌딩하지 않으면 기본 동작에서 캔버스 전체를 다시 그릴 수 있고, Layered SVG 출력은 단일 턴(Single-turn) 전용이라 검색 도구 결합과 함께 쓸 수 없습니다.</p>
+    <p><strong>넷째, 내가 틀릴 수 있는 조건(Counterpoint)입니다.</strong> "이제 모든 이미지 작업에서 나노바나나3가 1등이다"라는 주장은 아직 반론이 가능합니다. 블라인드 평가와 초기 개발자 테스트에서는 레이어 분해·편집 정밀도에서는 압도적이지만, 순수 회화적 스타일 유연성이나 미세 색감 제어는 GPT-Image 계열이 낫다는 평가도 나오며, "사과 7개 그려줘" 같은 개수 세기(Counting) 오차나 무해한 프롬프트가 안전 필터에 과하게 걸리는 문제도 여전히 보고되고 있습니다.</p>
+  </section>
+
+  <!-- Interactive Lab 2: Cost Calculator & 10-sec Decision -->
+  <section class="card" id="lab-cost">
+    <span class="step-tag green">INTERACTIVE LAB 2 · 비용 계산기 &amp; 10초 도입 판정기</span>
+    <h2>내 작업에 나노바나나3를 쓰면 한 달에 얼마일까?</h2>
+    <p>월간 생성 장수와 해상도, Batch API(50% 할인) 여부를 조절해 예상 API 비용을 바로 계산해 보세요. 오른쪽 체크리스트로 지금 도입할 가치가 있는지도 10초 만에 가려볼 수 있습니다.</p>
+
+    <div class="calc-grid">
+      <div class="calc-box">
+        <div class="control-label">해상도 선택 (공식 API 단가 기준)</div>
+        <div class="seg" id="resSeg" role="group" aria-label="해상도 선택">
+          <button data-res="1K" data-price="0.0336" aria-pressed="false">1K ($0.0336)</button>
+          <button data-res="2K" data-price="0.0504" aria-pressed="true">2K ($0.0504)</button>
+          <button data-res="4K" data-price="0.113" aria-pressed="false">4K ($0.113)</button>
+          <button data-res="8K" data-price="0.3402" aria-pressed="false">8K ($0.3402)</button>
+        </div>
+
+        <div class="control-label">월간 생성/편집 장수</div>
+        <div class="range-row">
+          <input type="range" id="imgCount" min="10" max="2000" step="10" value="300" aria-label="월간 생성 장수" />
+          <span class="range-val" id="imgCountVal">300장</span>
+        </div>
+
+        <label class="toggle-item" style="margin-top:4px;">
+          <input type="checkbox" id="chkBatch" />
+          Batch API 사용 (최대 24시간 대기, 50% 할인)
+        </label>
+
+        <div class="stats">
+          <div><span>장당 단가</span><b id="statUnit">$0.0504</b></div>
+          <div><span>월 예상 API 비용</span><b id="statUsd">$15.12</b></div>
+          <div><span>원화 참고 (1,400원)</span><b id="statKrw">약 21,168원</b></div>
+        </div>
+
+        <div class="verdict ok" id="costNote" style="margin-top:12px;">
+          2K 기본 생성 구간: 블로그·마케팅 실무에 가장 무난합니다.
+          <small>유료 결제 계정이 연결된 Google Cloud / AI Studio 프로젝트가 필요합니다.</small>
+        </div>
+      </div>
+
+      <div class="calc-box">
+        <div class="control-label">내 업무에 나노바나나3가 꼭 필요할까? (해당 항목 체크)</div>
+        <div class="checklist" id="fitChecklist">
+          <label><input type="checkbox" value="1" /> 배너·썸네일의 글자나 가격만 자주 갈아 끼운다 (Layered SVG)</label>
+          <label><input type="checkbox" value="1" /> 쇼핑몰 상품 컷·아이콘·스티커용 투명 배경(누끼)이 많다</label>
+          <label><input type="checkbox" value="1" /> 브랜드 HEX 컬러·지정 폰트·캐릭터 외형을 여러 장 유지해야 한다</label>
+          <label><input type="checkbox" value="1" /> 이미지 한 장을 만든 뒤 3~4번 이상 부분 수정을 반복한다</label>
+          <label><input type="checkbox" value="1" /> 300초 이상 걸려도 비동기 워커/배치 큐로 처리할 수 있다</label>
+        </div>
+        <div class="verdict warn" id="fitResult">
+          체크 0개: 굳이 유료 나노바나나3 API를 먼저 붙일 필요는 없습니다.
+          <small>단순 콘셉트 시안 1~2장이라면 Gemini 앱 무료 한도나 기존 이미지 모델로도 충분합니다.</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Architect Take -->
+  <section class="card">
+    <span class="step-tag blue">STEP 5 · 클라우드 아키텍트의 시각</span>
+    <h2>뽑기(Gacha)에서 부품(Component)으로 넘어가는 첫 분기점</h2>
+    <p>제 생각에 나노바나나3의 진짜 의미는 "그림을 더 예쁘게 그린다"가 아닙니다. 클라우드 아키텍트와 AI 에이전트 실무 관점에서 보면, 드디어 이미지 생성 모델이 <strong>운 좋으면 한 장 건지는 뽑기 기계</strong>에서 <strong>코드 파이프라인에 꽂아 결정적으로(Deterministically) 재사용할 수 있는 UI·에셋 부품</strong>으로 성격이 바뀌기 시작했다는 점이 가장 큽니다.</p>
+    <p>특히 Layered SVG와 투명 PNG, 그리고 객체 단위 격리 수정은 에이전트가 HTML·슬라이드·상세페이지를 자동 조립할 때 걸리던 마지막 병목을 뚫어줍니다. 예전에는 에이전트가 이미지를 만들고 나서도 오타가 나면 통째로 다시 뽑아야 했지만, 이제는 텍스트 레이어만 코드로 덮어쓰거나 사물 레이어만 교체하는 자동화 흐름을 짤 수 있습니다.</p>
+    <p>다만 제가 팀장이라면 내일 당장 동기식(Synchronous) 웹 API에 나노바나나3를 직결하지는 않겠습니다. 고추론 호출의 300초 타임아웃 위험, <code>1K → 2K → 8K</code> 다단계 업샘플링 상태 관리, 안전 필터 오탐 시 재시도 전략까지 포함해 <strong>비동기 작업 큐 + Batch API 50% 할인 경로</strong>를 먼저 설계한 뒤에 붙이는 쪽이 비용과 장애를 모두 지키는 현실적인 선택입니다.</p>
+  </section>
+
+  <!-- Section 6: FAQ & Sources -->
+  <section class="card">
+    <span class="step-tag">FAQ &amp; 공식 출처</span>
+    <h2>자주 묻는 질문</h2>
+    <div class="faq-item">
+      <div class="faq-q">Q1. 나노바나나3는 무료로 쓸 수 없나요?</div>
+      <p>개발자 API(<code>gemini-nano-banana-3</code>)에는 무료 티어가 없어 유료 결제가 연결된 Google Cloud 또는 AI Studio 프로젝트가 필요합니다. 일반 사용자는 Gemini 앱에서 플랜별 사용량 한도 안에서 체험할 수 있습니다.</p>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Q2. 1K 이미지를 8K로 바로 키우면 왜 에러가 나나요?</div>
+      <p>나노바나나3 API는 1K 원본에서 8K로의 직접 업샘플링 요청을 <code>400 INVALID_ARGUMENT</code>로 차단합니다. 1K 원본을 먼저 2K로 올린 뒤 8K로 확장하는 2단계 호출을 거쳐야 합니다.</p>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Q3. 이 글에 들어간 벨로키 그림도 나노바나나3로 만든 건가요?</div>
+      <p>네, 2026년 12월 9일 먼저 <code>gemini-nano-banana-3</code> API 직접 호출을 시도했으나 무료 티어(429) 및 결제 미연결(403)로 차단되어, 나노바나나3 워크플로우가 통합된 Antigravity 내장 이미지 생성기에 공식 A 벨로키 기준 시트를 입력해 4장을 생성·검수해 넣었습니다.</p>
+    </div>
+
+    <h3>참고 출처 (2026-12-09 확인)</h3>
+    <ul class="sources">
+      <li>Google DeepMind / Google Blog — Nano Banana 3 공식 발표 및 기능 소개 (2026-12-08)</li>
+      <li>Google AI / Vertex AI Developer Documentation — <code>gemini-nano-banana-3</code> 모델 사양, 컨텍스트 한도(1M 이미지/64K 텍스트), 레이어 분해·Layered SVG·알파 투명도·SynthID/C2PA 안내</li>
+      <li>Google Research — <em>Vision Banana</em> (생성 백본 통합 밀도 시각 인지: 세그멘테이션·깊이·표면 법선 예측)</li>
+      <li>VentureBeat / SiliconANGLE / ZDNet Korea — 디지털 합성 엔진 전환 분석 및 API 단가·8K 업샘플링·타임아웃(300초+) 기술 리뷰 (2026-12-08~09)</li>
+    </ul>
+  </section>
+
+  <footer>
+    TECHTAEK · A 벨로키 기술 원리 실험실 · 2026-12-09 작성 · 글·AI 생성 A 벨로키 삽화 CC BY-NC-ND 4.0 (외부 자료·상표 제외) · 본 문서는 확인된 공식 자료와 실측 API 오류 기록을 바탕으로 작성되었습니다.
+  </footer>
+</main>
+
+<script>
+(function() {
+  // === Lab 1: Compositing Simulator ===
+  const state = {
+    mode: 'nb3', // 'flat' | 'nb3'
+    cupRed: false,
+    textChanged: false,
+    alphaMode: false,
+    exploded: false
+  };
+
+  const viewport = document.getElementById('stageViewport');
+  const layerBg = document.getElementById('layerBg');
+  const layerCup = document.getElementById('layerCup');
+  const layerText = document.getElementById('layerText');
+  const layerGuide = document.getElementById('layerGuide');
+  const cupBody = document.getElementById('cupBody');
+  const signText = document.getElementById('signText');
+  const bgWindow = document.getElementById('bgWindow');
+  const bgTable = document.getElementById('bgTable');
+  const verdict = document.getElementById('labVerdict');
+
+  const btnFlat = document.getElementById('btnFlat');
+  const btnNb3 = document.getElementById('btnNb3');
+  const btnCupColor = document.getElementById('btnCupColor');
+  const btnEditText = document.getElementById('btnEditText');
+  const btnAlpha = document.getElementById('btnAlpha');
+  const btnExplode = document.getElementById('btnExplode');
+
+  const chkBg = document.getElementById('chkBg');
+  const chkCup = document.getElementById('chkCup');
+  const chkText = document.getElementById('chkText');
+  const chkGuide = document.getElementById('chkGuide');
+  const toggleItems = document.querySelectorAll('#layerToggles .toggle-item');
+
+  function renderLab1() {
+    const isNb3 = state.mode === 'nb3';
+    btnNb3.setAttribute('aria-pressed', String(isNb3));
+    btnFlat.setAttribute('aria-pressed', String(!isNb3));
+    btnCupColor.setAttribute('aria-pressed', String(state.cupRed));
+    btnEditText.setAttribute('aria-pressed', String(state.textChanged));
+    btnAlpha.setAttribute('aria-pressed', String(state.alphaMode));
+    btnExplode.setAttribute('aria-pressed', String(isNb3 && state.exploded));
+    btnExplode.disabled = !isNb3;
+
+    toggleItems.forEach(el => {
+      el.classList.toggle('disabled', !isNb3);
+      el.querySelector('input').disabled = !isNb3;
+    });
+
+    viewport.classList.toggle('exploded', isNb3 && state.exploded);
+
+    // Cup color
+    cupBody.setAttribute('fill', state.cupRed ? '#E85D4A' : '#0F9D9A');
+
+    if (isNb3) {
+      // Clean independent edits
+      layerBg.style.filter = 'none';
+      bgWindow.setAttribute('transform', '');
+      bgTable.setAttribute('transform', '');
+      signText.textContent = state.textChanged ? 'TECH' : 'CAFE';
+      signText.setAttribute('transform', '');
+
+      const showBg = !state.alphaMode && chkBg.checked;
+      layerBg.classList.toggle('hidden', !showBg);
+      layerCup.classList.toggle('hidden', !chkCup.checked);
+      layerText.classList.toggle('hidden', !chkText.checked);
+      layerGuide.classList.toggle('hidden', !chkGuide.checked);
+
+      verdict.className = 'verdict ok';
+      if (state.alphaMode) {
+        verdict.innerHTML = '나노바나나3: 네이티브 투명 배경(RGBA) 추출 완료<small>배경(Layer 0)을 끄자 사후 누끼 없이 커피잔과 텍스트만 깔끔하게 남았습니다.</small>';
+      } else if (state.cupRed || state.textChanged) {
+        verdict.innerHTML = '나노바나나3: 지정한 레이어만 격리 수정 완료<small>컵 색이나 간판 문구(Layered SVG)가 바뀌었지만 창문·테이블·조명(Layer 0)은 픽셀 하나 안 흔들렸습니다.</small>';
+      } else {
+        verdict.innerHTML = '나노바나나3 모드: 4개 레이어가 독립 분리되어 있습니다.<small>"3D 레이어 펼쳐서 보기"를 누르거나 위 수정 버튼을 눌러 배경 보존을 확인해 보세요.</small>';
+      }
+    } else {
+      // Flat diffusion drift simulation
+      layerBg.classList.remove('hidden');
+      layerCup.classList.remove('hidden');
+      layerText.classList.remove('hidden');
+      layerGuide.classList.add('hidden');
+
+      const anyEdit = state.cupRed || state.textChanged || state.alphaMode;
+      if (anyEdit) {
+        layerBg.style.filter = 'hue-rotate(18deg) saturate(1.15)';
+        bgWindow.setAttribute('transform', 'skewX(-9) translate(16, 4)');
+        bgTable.setAttribute('transform', 'scale(1.04, 0.92) translate(-6, 18)');
+        signText.textContent = state.textChanged ? 'T3C#!' : 'C4F£?';
+        signText.setAttribute('transform', 'rotate(-4 233 65)');
+        verdict.className = 'verdict fail';
+        verdict.innerHTML = '기존 평면 디퓨전: 구성 이탈(Drift) 발생!<small>' +
+          (state.alphaMode
+            ? '네이티브 투명 채널이 없어 가짜 체크무늬나 흰 배경이 픽셀에 섞이고, 재추론 과정에서 창문과 간판 글자까지 틀어졌습니다.'
+            : '컵 색·글자 하나만 고치려 했는데 캔버스 전체를 다시 그리면서 창문이 휘고 간판 글자가 깨졌습니다.') +
+          '</small>';
+      } else {
+        layerBg.style.filter = 'none';
+        bgWindow.setAttribute('transform', '');
+        bgTable.setAttribute('transform', '');
+        signText.textContent = 'CAFE';
+        signText.setAttribute('transform', '');
+        verdict.className = 'verdict warn';
+        verdict.innerHTML = '기존 평면 디퓨전 모드: 모든 요소가 한 장에 붙어 있습니다.<small>이제 위에서 "컵 색 → 코랄레드"나 "문구 → TECH"를 눌러 어떤 일이 벌어지는지 확인해 보세요.</small>';
+      }
+    }
+  }
+
+  btnFlat.addEventListener('click', () => { state.mode = 'flat'; state.exploded = false; renderLab1(); });
+  btnNb3.addEventListener('click', () => { state.mode = 'nb3'; renderLab1(); });
+  btnCupColor.addEventListener('click', () => { state.cupRed = !state.cupRed; renderLab1(); });
+  btnEditText.addEventListener('click', () => { state.textChanged = !state.textChanged; renderLab1(); });
+  btnAlpha.addEventListener('click', () => {
+    state.alphaMode = !state.alphaMode;
+    if (state.mode === 'nb3') chkBg.checked = !state.alphaMode;
+    renderLab1();
+  });
+  btnExplode.addEventListener('click', () => { state.exploded = !state.exploded; renderLab1(); });
+  [chkBg, chkCup, chkText, chkGuide].forEach(el => el.addEventListener('change', () => {
+    if (el === chkBg) state.alphaMode = !chkBg.checked;
+    renderLab1();
+  }));
+  renderLab1();
+
+  // === Lab 2: Pricing Calculator ===
+  let selectedRes = '2K';
+  let basePrice = 0.0504;
+  const resButtons = document.querySelectorAll('#resSeg button');
+  const imgCount = document.getElementById('imgCount');
+  const imgCountVal = document.getElementById('imgCountVal');
+  const chkBatch = document.getElementById('chkBatch');
+  const statUnit = document.getElementById('statUnit');
+  const statUsd = document.getElementById('statUsd');
+  const statKrw = document.getElementById('statKrw');
+  const costNote = document.getElementById('costNote');
+
+  function renderCost() {
+    const count = Number(imgCount.value);
+    const mult = chkBatch.checked ? 0.5 : 1.0;
+    const unit = basePrice * mult;
+    const totalUsd = unit * count;
+    const totalKrw = Math.round(totalUsd * 1400);
+
+    imgCountVal.textContent = count.toLocaleString('ko-KR') + '장';
+    statUnit.textContent = '$' + unit.toFixed(4);
+    statUsd.textContent = '$' + totalUsd.toFixed(2);
+    statKrw.textContent = '약 ' + totalKrw.toLocaleString('ko-KR') + '원';
+
+    if (selectedRes === '8K') {
+      costNote.className = 'verdict fail';
+      costNote.innerHTML = '8K 주의: 1K 원본에서 바로 8K 업샘플링하면 400 에러가 납니다.<small>1K → 2K → 8K 다단계 체인이 필요하며, 장당 $0.3402(배치 $0.1701)라 대형 인쇄·키비주얼 외에는 비효율적입니다.</small>';
+    } else if (selectedRes === '4K') {
+      costNote.className = 'verdict warn';
+      costNote.innerHTML = '4K 구간: 고해상도 상세페이지·프린트용에 적합합니다.<small>고추론(thinking_level: high)과 함께 호출하면 수 분이 걸릴 수 있으니 타임아웃 300초 이상을 권장합니다.</small>';
+    } else {
+      costNote.className = 'verdict ok';
+      costNote.innerHTML = selectedRes + ' 구간: 웹·블로그·에셋 자동화 파이프라인에 가장 균형 잡힌 단가입니다.<small>' +
+        (chkBatch.checked ? 'Batch API 50% 할인이 적용되었습니다(최대 24시간 비동기 처리).' : '급하지 않은 대량 생성은 Batch API를 켜면 비용이 절반으로 줄어듭니다.') + '</small>';
+    }
+  }
+
+  resButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      resButtons.forEach(b => b.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', 'true');
+      selectedRes = btn.dataset.res;
+      basePrice = Number(btn.dataset.price);
+      renderCost();
+    });
+  });
+  imgCount.addEventListener('input', renderCost);
+  chkBatch.addEventListener('change', renderCost);
+  renderCost();
+
+  // === Fit Checklist ===
+  const fitChecks = document.querySelectorAll('#fitChecklist input[type="checkbox"]');
+  const fitResult = document.getElementById('fitResult');
+  function renderFit() {
+    const n = Array.from(fitChecks).filter(c => c.checked).length;
+    if (n === 0) {
+      fitResult.className = 'verdict warn';
+      fitResult.innerHTML = '체크 0개: 굳이 유료 나노바나나3 API를 먼저 붙일 필요는 없습니다.<small>단순 콘셉트 시안 1~2장이라면 Gemini 앱 무료 한도나 기존 이미지 모델로도 충분합니다.</small>';
+    } else if (n <= 2) {
+      fitResult.className = 'verdict ok';
+      fitResult.innerHTML = '체크 ' + n + '개: 부분 도입(핵심 에셋·누끼·글자 수정)부터 테스트해 보세요.<small>2K 기본 생성 + Batch API로 소규모 검증 후 확장하는 편이 안전합니다.</small>';
+    } else {
+      fitResult.className = 'verdict ok';
+      fitResult.innerHTML = '체크 ' + n + '개: 나노바나나3의 레이어 합성 구조가 가장 빛나는 워크플로입니다.<small>비동기 큐(타임아웃 300초+)와 Layered SVG·알파 출력 파이프라인을 설계하면 반복 편집 시간을 크게 줄일 수 있습니다.</small>';
+    }
+  }
+  fitChecks.forEach(c => c.addEventListener('change', renderFit));
+})();
+</script>
+</body>
+</html>
